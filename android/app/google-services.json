@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "3460320525",
+    "project_id": "track-sphere-422af",
+    "storage_bucket": "track-sphere-422af.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:3460320525:android:ffc2da98de67d6e35af444",
+        "android_client_info": {
+          "package_name": "com.example.demo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC2Fbi-9LrX9P-Bj_tGD5csZzGMpSdftKg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:3460320525:android:dd9f3ac2e245c2325af444",
+        "android_client_info": {
+          "package_name": "com.example.track_sphere"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC2Fbi-9LrX9P-Bj_tGD5csZzGMpSdftKg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
