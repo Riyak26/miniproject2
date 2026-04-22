@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'teacher_subject_projects_page.dart';
+import 'upload_excel_page.dart';
+import 'poe_input_page.dart'; // ✅ ADDED
 
 class TeacherHomePage extends StatelessWidget {
   const TeacherHomePage({super.key});
@@ -63,7 +65,7 @@ class TeacherHomePage extends StatelessWidget {
 
           const SizedBox(height: 10),
 
-          // TAG (kept but styled clean)
+          // TAG
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
@@ -80,9 +82,36 @@ class TeacherHomePage extends StatelessWidget {
             ),
           ),
 
+          const SizedBox(height: 10),
+
+          // ✅ ADD POE BUTTON (NEW)
+          GestureDetector(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => PoeInputPage(subject: title),
+                ),
+              );
+            },
+            child: const Row(
+              children: [
+                Icon(Icons.add, size: 18, color: Color(0xFF2D6CDF)),
+                SizedBox(width: 5),
+                Text(
+                  "Add CO",
+                  style: TextStyle(
+                    color: Color(0xFF2D6CDF),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
           const SizedBox(height: 15),
 
-          // ACTION
+          // NAVIGATION
           GestureDetector(
             onTap: () {
               Navigator.push(
@@ -117,7 +146,7 @@ class TeacherHomePage extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6FA),
 
-      // CLEAN APPBAR (same as student)
+      // APP BAR
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -132,6 +161,25 @@ class TeacherHomePage extends StatelessWidget {
         ),
       ),
 
+      // 🔥 FLOATING BUTTON (TOP RIGHT)
+      floatingActionButtonLocation: FloatingActionButtonLocation.endTop,
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(top: 80, right: 10),
+        child: FloatingActionButton(
+          backgroundColor: const Color(0xFF2D6CDF),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const UploadExcelPage(),
+              ),
+            );
+          },
+          child: const Icon(Icons.upload_file, color: Colors.white),
+        ),
+      ),
+
+      // BODY
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: ListView(

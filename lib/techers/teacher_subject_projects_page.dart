@@ -3,6 +3,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:demo/role_selection_page.dart';
 import 'package:demo/techers/GeneratedReportPage.dart';
+import 'marks_evaluation_page.dart';
+import 'marksheet_page.dart'; // ✅ ADDED
 
 // ==================== TEACHER PAGE ====================
 class TeacherSubjectProjectsPage extends StatefulWidget {
@@ -233,7 +235,7 @@ class _TeacherSubjectProjectsPageState
             Expanded(
               child: StreamBuilder<QuerySnapshot>(
                 stream: FirebaseFirestore.instance
-                    .collection("student_pdfs") // ✅ FIXED
+                    .collection("student_pdfs")
                     .snapshots(),
                 builder: (context, snapshot) {
                   if (!snapshot.hasData) {
@@ -244,7 +246,10 @@ class _TeacherSubjectProjectsPageState
 
                   var filteredDocs = docs.where((doc) {
                     String title =
-                        (doc.data() as Map<String, dynamic>)["title"]?.toString().toLowerCase() ?? "";
+                        (doc.data() as Map<String, dynamic>)["title"]
+                                ?.toString()
+                                .toLowerCase() ??
+                            "";
                     return title.contains(searchQuery);
                   }).toList();
 
@@ -258,10 +263,14 @@ class _TeacherSubjectProjectsPageState
                       var data = filteredDocs[index];
                       var mapData = data.data() as Map<String, dynamic>;
 
-                      String title = mapData["title"]?.toString() ?? "";
-                      String firstLetter = title.isNotEmpty ? title[0].toUpperCase() : "?";
+                      String title =
+                          mapData["title"]?.toString() ?? "";
+                      String firstLetter = title.isNotEmpty
+                          ? title[0].toUpperCase()
+                          : "?";
 
-                      String rollNo = mapData["rollNumber"]?.toString() ?? "";
+                      String rollNo =
+                          mapData["rollNumber"]?.toString() ?? "";
 
                       return Container(
                         margin: const EdgeInsets.only(bottom: 20),
@@ -300,10 +309,13 @@ class _TeacherSubjectProjectsPageState
                                 const SizedBox(width: 15),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        title.isNotEmpty ? title : "No Title",
+                                        title.isNotEmpty
+                                            ? title
+                                            : "No Title",
                                         style: const TextStyle(
                                           fontSize: 18,
                                           fontWeight: FontWeight.bold,
@@ -329,11 +341,16 @@ class _TeacherSubjectProjectsPageState
                                 buildButton(
                                   "Student Details",
                                   onTap: () {
-                                    if (mapData.containsKey("uid") && mapData["uid"] != null) {
-                                      showStudentDetails(context, mapData["uid"]);
+                                    if (mapData.containsKey("uid") &&
+                                        mapData["uid"] != null) {
+                                      showStudentDetails(
+                                          context, mapData["uid"]);
                                     } else {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(content: Text("UID missing in this record")),
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        const SnackBar(
+                                            content: Text(
+                                                "UID missing in this record")),
                                       );
                                     }
                                   },
@@ -344,7 +361,9 @@ class _TeacherSubjectProjectsPageState
                                   bgColor: const Color(0xFF2D6CDF),
                                   textColor: Colors.white,
                                   onTap: () {
-                                    openPdf(mapData["pdfUrl"] ?? mapData["url"] ?? ""); // ✅ FIXED
+                                    openPdf(mapData["pdfUrl"] ??
+                                        mapData["url"] ??
+                                        "");
                                   },
                                 ),
                               ],
@@ -352,22 +371,52 @@ class _TeacherSubjectProjectsPageState
 
                             const SizedBox(height: 10),
 
-                            Row(
-                              children: [
-                                buildButton("Marks Evaluation"),
-                                const SizedBox(width: 10),
-                                buildButton("Marksheet"),
-                              ],
-                            ),
+                           // ==================== ONLY CHANGE THESE TWO BUTTONS ====================
 
+Row(
+  children: [
+    buildButton(
+      "Marks Evaluation",
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => MarksEvaluationPage(
+              subject: widget.subject,
+              studentId: mapData["uid"], // ✅ FIXED HERE
+            ),
+          ),
+        );
+      },
+    ),
+    const SizedBox(width: 10),
+    buildButton(
+      "Marksheet",
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => MarksheetPage(
+              studentId: mapData["uid"], // ✅ FIXED HERE
+              subject: widget.subject,
+            ),
+          ),
+        );
+      },
+    ),
+  ],
+),
                             const SizedBox(height: 15),
 
                             GestureDetector(
                               onTap: () async {
-                                bool isApproved = approvedStudents[rollNo] ?? false;
+                                bool isApproved =
+                                    approvedStudents[rollNo] ??
+                                        false;
 
                                 setState(() {
-                                  approvedStudents[rollNo] = !isApproved;
+                                  approvedStudents[rollNo] =
+                                      !isApproved;
                                 });
 
                                 var docRef = FirebaseFirestore.instance
@@ -375,13 +424,17 @@ class _TeacherSubjectProjectsPageState
                                     .doc(data.id);
 
                                 String studentRoll = rollNo;
-                                var studentDoc = await FirebaseFirestore.instance
-                                    .collection("students")
-                                    .doc(mapData["uid"])
-                                    .get();
+                                var studentDoc =
+                                    await FirebaseFirestore.instance
+                                        .collection("students")
+                                        .doc(mapData["uid"])
+                                        .get();
 
                                 if (studentDoc.exists) {
-                                  studentRoll = studentDoc.data()?["rollNumber"]?.toString() ?? rollNo;
+                                  studentRoll = studentDoc
+                                          .data()?["rollNumber"]
+                                          ?.toString() ??
+                                      rollNo;
                                 }
 
                                 await docRef.update({
@@ -390,21 +443,30 @@ class _TeacherSubjectProjectsPageState
                                 });
                               },
                               child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                padding:
+                                    const EdgeInsets.symmetric(
+                                        vertical: 12),
                                 decoration: BoxDecoration(
-                                  color: (approvedStudents[rollNo] ?? false)
+                                  color: (approvedStudents[rollNo] ??
+                                          false)
                                       ? Colors.green
-                                      : const Color(0xFF2D6CDF).withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(30),
+                                      : const Color(0xFF2D6CDF)
+                                          .withOpacity(0.1),
+                                  borderRadius:
+                                      BorderRadius.circular(30),
                                 ),
                                 child: Center(
                                   child: Text(
                                     "✔ Approve",
                                     style: TextStyle(
-                                      color: (approvedStudents[rollNo] ?? false)
+                                      color: (approvedStudents[
+                                                  rollNo] ??
+                                              false)
                                           ? Colors.white
-                                          : const Color(0xFF2D6CDF),
-                                      fontWeight: FontWeight.w600,
+                                          : const Color(
+                                              0xFF2D6CDF),
+                                      fontWeight:
+                                          FontWeight.w600,
                                     ),
                                   ),
                                 ),

@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:demo/techers/GeneratedReportPage.dart';
 import 'package:demo/role_selection_page.dart';
+import 'package:demo/students/StudentSubjectsPage.dart';
 
 class PdfUploadPage extends StatefulWidget {
   final String subject;
@@ -28,6 +29,50 @@ class _PdfUploadPageState extends State<PdfUploadPage> {
 
   bool showLaptopActivities = false;
   String? selectedCA;
+
+  // ✅ ADDED
+  DateTime? givenDate;
+  DateTime? submissionDate;
+  bool isDeadlinePassed = false;
+
+  // ✅ UPDATED FUNCTION (FIX APPLIED HERE)
+  Future<void> loadDates() async {
+    if (selectedCA == null) return;
+
+    var doc = await FirebaseFirestore.instance
+        .collection("poe_data")
+        .doc(widget.subject)
+        .collection("CA")
+        .doc(selectedCA)
+        .get();
+
+    if (doc.exists) {
+      var data = doc.data()!;
+
+      Timestamp? given = data["givenDate"];
+      Timestamp? submit = data["submissionDate"];
+
+      setState(() {
+        givenDate = given?.toDate();
+
+        if (submit != null) {
+          DateTime raw = submit.toDate();
+
+          // ✅ FIX: SET DEADLINE TO END OF DAY
+          submissionDate = DateTime(
+            raw.year,
+            raw.month,
+            raw.day,
+            23,
+            59,
+            59,
+          );
+
+          isDeadlinePassed = DateTime.now().isAfter(submissionDate!);
+        }
+      });
+    }
+  }
 
   Future<String?> uploadPdfToCloudinary() async {
     const cloudName = "dilayeyx7";
@@ -87,6 +132,14 @@ class _PdfUploadPageState extends State<PdfUploadPage> {
   }
 
   void submitDocument() async {
+    // ✅ BLOCK AFTER DEADLINE
+    if (isDeadlinePassed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Deadline is over")),
+      );
+      return;
+    }
+
     if ((selectedFile == null && webFileBytes == null) ||
         titleController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -121,7 +174,7 @@ class _PdfUploadPageState extends State<PdfUploadPage> {
       "title": titleController.text,
       "fileName": fileName,
       "subject": widget.subject,
-      "ca": selectedCA, // ✅ ADDED
+      "ca": selectedCA,
       "uploadedBy": user.uid,
       "uid": user.uid,
       "rollNumber": rollNumber,
@@ -162,6 +215,7 @@ class _PdfUploadPageState extends State<PdfUploadPage> {
         setState(() {
           selectedCA = ca;
         });
+        loadDates(); // ✅ LOAD DATES
       },
       child: Container(
         width: double.infinity,
@@ -198,6 +252,13 @@ class _PdfUploadPageState extends State<PdfUploadPage> {
                   context,
                   MaterialPageRoute(
                     builder: (_) => const GeneratedReportPage(),
+                  ),
+                );
+              } else if (value == "marksheet") {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const StudentSubjectsPage(),
                   ),
                 );
               } else if (value == "logout") {
@@ -241,7 +302,6 @@ class _PdfUploadPageState extends State<PdfUploadPage> {
         ],
       ),
 
-      /// ✅ SCROLLABLE ADDED
       body: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(20),
@@ -300,7 +360,34 @@ class _PdfUploadPageState extends State<PdfUploadPage> {
                       fontSize: 18, fontWeight: FontWeight.bold),
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 10),
+
+                if (givenDate != null && submissionDate != null)
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 15),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: isDeadlinePassed
+                          ? Colors.red.shade100
+                          : Colors.green.shade100,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Given: ${givenDate.toString().split(' ')[0]}"),
+                        Text("Deadline: ${submissionDate.toString().split(' ')[0]}"),
+                        if (isDeadlinePassed)
+                          const Text(
+                            "Deadline Passed",
+                            style: TextStyle(color: Colors.red),
+                          ),
+                      ],
+                    ),
+                  ),
+
+                const SizedBox(height: 10),
 
                 TextField(
                   controller: titleController,
@@ -358,7 +445,7 @@ class _PdfUploadPageState extends State<PdfUploadPage> {
                   width: double.infinity,
                   height: 50,
                   child: ElevatedButton.icon(
-                    onPressed: submitDocument,
+                    onPressed: isDeadlinePassed ? null : submitDocument,
                     icon: const Icon(Icons.arrow_forward,
                         color: Colors.white),
                     label: const Text(
