@@ -4,13 +4,15 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:demo/role_selection_page.dart';
 import 'package:demo/techers/GeneratedReportPage.dart';
 import 'marks_evaluation_page.dart';
-import 'marksheet_page.dart'; // ✅ ADDED
+import 'marksheet_page.dart';
 
-// ==================== TEACHER PAGE ====================
 class TeacherSubjectProjectsPage extends StatefulWidget {
   final String subject;
 
-  const TeacherSubjectProjectsPage({super.key, required this.subject});
+  const TeacherSubjectProjectsPage({
+    super.key,
+    required this.subject,
+  });
 
   @override
   State<TeacherSubjectProjectsPage> createState() =>
@@ -89,7 +91,9 @@ class _TeacherSubjectProjectsPageState
   void logout(BuildContext context) {
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (_) => const RoleSelectionPage()),
+      MaterialPageRoute(
+        builder: (_) => const RoleSelectionPage(),
+      ),
       (route) => false,
     );
   }
@@ -103,10 +107,12 @@ class _TeacherSubjectProjectsPageState
     );
   }
 
-  Widget buildButton(String text,
-      {Color bgColor = const Color(0xFFEAEAEA),
-      Color textColor = Colors.black,
-      VoidCallback? onTap}) {
+  Widget buildButton(
+    String text, {
+    Color bgColor = const Color(0xFFEAEAEA),
+    Color textColor = Colors.black,
+    VoidCallback? onTap,
+  }) {
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -162,7 +168,8 @@ class _TeacherSubjectProjectsPageState
                 value: "report",
                 child: Row(
                   children: [
-                    Icon(Icons.insert_drive_file, color: Colors.blue),
+                    Icon(Icons.insert_drive_file,
+                        color: Colors.blue),
                     SizedBox(width: 10),
                     Text("Generated Report"),
                   ],
@@ -186,7 +193,8 @@ class _TeacherSubjectProjectsPageState
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment:
+              CrossAxisAlignment.start,
           children: [
 
             const SizedBox(height: 10),
@@ -211,21 +219,27 @@ class _TeacherSubjectProjectsPageState
             const SizedBox(height: 20),
 
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 15),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 15),
               decoration: BoxDecoration(
                 color: Colors.grey.shade200,
-                borderRadius: BorderRadius.circular(30),
+                borderRadius:
+                    BorderRadius.circular(30),
               ),
               child: TextField(
                 onChanged: (value) {
                   setState(() {
-                    searchQuery = value.toLowerCase();
+                    searchQuery =
+                        value.toLowerCase();
                   });
                 },
-                decoration: const InputDecoration(
+                decoration:
+                    const InputDecoration(
                   icon: Icon(Icons.search),
-                  hintText: "Search student name...",
-                  border: InputBorder.none,
+                  hintText:
+                      "Search student name...",
+                  border:
+                      InputBorder.none,
                 ),
               ),
             ),
@@ -233,82 +247,158 @@ class _TeacherSubjectProjectsPageState
             const SizedBox(height: 20),
 
             Expanded(
-              child: StreamBuilder<QuerySnapshot>(
-                stream: FirebaseFirestore.instance
-                    .collection("student_pdfs")
-                    .snapshots(),
-                builder: (context, snapshot) {
+              child:
+                  StreamBuilder<QuerySnapshot>(
+                stream:
+                    FirebaseFirestore.instance
+                        .collection(
+                            "student_pdfs")
+                        .where(
+                          "subject",
+                          isEqualTo:
+                              widget.subject,
+                        )
+                        .snapshots(),
+                builder:
+                    (context, snapshot) {
                   if (!snapshot.hasData) {
-                    return const Center(child: CircularProgressIndicator());
+                    return const Center(
+                      child:
+                          CircularProgressIndicator(),
+                    );
                   }
 
-                  var docs = snapshot.data!.docs;
+                  var docs =
+                      snapshot.data!.docs;
 
-                  var filteredDocs = docs.where((doc) {
+                  var filteredDocs =
+                      docs.where((doc) {
                     String title =
-                        (doc.data() as Map<String, dynamic>)["title"]
-                                ?.toString()
-                                .toLowerCase() ??
-                            "";
-                    return title.contains(searchQuery);
+                        (doc.data()
+                                    as Map<String,
+                                        dynamic>)[
+                                "title"]
+                            ?.toString()
+                            .toLowerCase() ??
+                        "";
+
+                    return title.contains(
+                        searchQuery);
                   }).toList();
 
-                  if (filteredDocs.isEmpty) {
-                    return const Center(child: Text("No PDFs found"));
+                  if (filteredDocs
+                      .isEmpty) {
+                    return const Center(
+                      child:
+                          Text("No PDFs found"),
+                    );
                   }
 
                   return ListView.builder(
-                    itemCount: filteredDocs.length,
-                    itemBuilder: (context, index) {
-                      var data = filteredDocs[index];
-                      var mapData = data.data() as Map<String, dynamic>;
+                    itemCount:
+                        filteredDocs.length,
+                    itemBuilder:
+                        (context, index) {
+                      var data =
+                          filteredDocs[
+                              index];
+
+                      var mapData = data
+                              .data()
+                          as Map<String,
+                              dynamic>;
 
                       String title =
-                          mapData["title"]?.toString() ?? "";
-                      String firstLetter = title.isNotEmpty
-                          ? title[0].toUpperCase()
-                          : "?";
+                          mapData["title"]
+                                  ?.toString() ??
+                              "";
+
+                      String firstLetter =
+                          title.isNotEmpty
+                              ? title[0]
+                                  .toUpperCase()
+                              : "?";
 
                       String rollNo =
-                          mapData["rollNumber"]?.toString() ?? "";
+                          mapData[
+                                      "rollNumber"]
+                                  ?.toString() ??
+                              "";
 
                       return Container(
-                        margin: const EdgeInsets.only(bottom: 20),
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
+                        margin:
+                            const EdgeInsets
+                                .only(
+                                    bottom:
+                                        20),
+                        padding:
+                            const EdgeInsets
+                                .all(20),
+                        decoration:
+                            BoxDecoration(
+                          color:
+                              Colors.white,
+                          borderRadius:
+                              BorderRadius
+                                  .circular(
+                                      20),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.05),
-                              blurRadius: 20,
-                              offset: const Offset(0, 10),
+                              color: Colors
+                                  .black
+                                  .withOpacity(
+                                      0.05),
+                              blurRadius:
+                                  20,
+                              offset:
+                                  const Offset(
+                                      0,
+                                      10),
                             ),
                           ],
                         ),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment:
+                              CrossAxisAlignment
+                                  .start,
                           children: [
                             Row(
                               children: [
                                 Container(
-                                  width: 50,
-                                  height: 50,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: Colors.grey.shade200,
-                                    borderRadius: BorderRadius.circular(12),
+                                  width:
+                                      50,
+                                  height:
+                                      50,
+                                  alignment:
+                                      Alignment
+                                          .center,
+                                  decoration:
+                                      BoxDecoration(
+                                    color: Colors
+                                        .grey
+                                        .shade200,
+                                    borderRadius:
+                                        BorderRadius.circular(
+                                            12),
                                   ),
-                                  child: Text(
+                                  child:
+                                      Text(
                                     firstLetter,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
+                                    style:
+                                        const TextStyle(
+                                      fontWeight:
+                                          FontWeight.bold,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 15),
+
+                                const SizedBox(
+                                    width:
+                                        15),
+
                                 Expanded(
-                                  child: Column(
+                                  child:
+                                      Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
@@ -316,16 +406,24 @@ class _TeacherSubjectProjectsPageState
                                         title.isNotEmpty
                                             ? title
                                             : "No Title",
-                                        style: const TextStyle(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.bold,
+                                        style:
+                                            const TextStyle(
+                                          fontSize:
+                                              18,
+                                          fontWeight:
+                                              FontWeight.bold,
                                         ),
                                       ),
-                                      const SizedBox(height: 4),
+                                      const SizedBox(
+                                          height:
+                                              4),
                                       Text(
-                                        mapData["fileName"] ?? "",
-                                        style: const TextStyle(
-                                          color: Colors.black54,
+                                        mapData["fileName"] ??
+                                            "",
+                                        style:
+                                            const TextStyle(
+                                          color:
+                                              Colors.black54,
                                         ),
                                       ),
                                     ],
@@ -334,133 +432,162 @@ class _TeacherSubjectProjectsPageState
                               ],
                             ),
 
-                            const SizedBox(height: 20),
+                            const SizedBox(
+                                height:
+                                    20),
 
                             Row(
                               children: [
                                 buildButton(
                                   "Student Details",
-                                  onTap: () {
-                                    if (mapData.containsKey("uid") &&
-                                        mapData["uid"] != null) {
+                                  onTap:
+                                      () {
+                                    if (mapData.containsKey(
+                                            "uid") &&
+                                        mapData["uid"] !=
+                                            null) {
                                       showStudentDetails(
-                                          context, mapData["uid"]);
-                                    } else {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                        const SnackBar(
-                                            content: Text(
-                                                "UID missing in this record")),
+                                        context,
+                                        mapData["uid"],
                                       );
                                     }
                                   },
                                 ),
-                                const SizedBox(width: 10),
+
+                                const SizedBox(
+                                    width:
+                                        10),
+
                                 buildButton(
                                   "Submission",
-                                  bgColor: const Color(0xFF2D6CDF),
-                                  textColor: Colors.white,
-                                  onTap: () {
-                                    openPdf(mapData["pdfUrl"] ??
-                                        mapData["url"] ??
-                                        "");
+                                  bgColor:
+                                      const Color(
+                                          0xFF2D6CDF),
+                                  textColor:
+                                      Colors
+                                          .white,
+                                  onTap:
+                                      () {
+                                    openPdf(
+                                      mapData["pdfUrl"] ??
+                                          mapData["url"] ??
+                                          "",
+                                    );
                                   },
                                 ),
                               ],
                             ),
 
-                            const SizedBox(height: 10),
+                            const SizedBox(
+                                height:
+                                    10),
 
-                           // ==================== ONLY CHANGE THESE TWO BUTTONS ====================
+                            Row(
+                              children: [
+                                buildButton(
+                                  "Marks Evaluation",
+                                  onTap:
+                                      () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder:
+                                            (_) =>
+                                                MarksEvaluationPage(
+                                          subject:
+                                              widget.subject,
+                                          studentId:
+                                              mapData["uid"],
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
 
-Row(
-  children: [
-    buildButton(
-      "Marks Evaluation",
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => MarksEvaluationPage(
-              subject: widget.subject,
-              studentId: mapData["uid"], // ✅ FIXED HERE
-            ),
-          ),
-        );
-      },
-    ),
-    const SizedBox(width: 10),
-    buildButton(
-      "Marksheet",
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => MarksheetPage(
-              studentId: mapData["uid"], // ✅ FIXED HERE
-              subject: widget.subject,
-            ),
-          ),
-        );
-      },
-    ),
-  ],
-),
-                            const SizedBox(height: 15),
+                                const SizedBox(
+                                    width:
+                                        10),
+
+                                buildButton(
+                                  "Marksheet",
+                                  onTap:
+                                      () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder:
+                                            (_) =>
+                                                MarksheetPage(
+                                          studentId:
+                                              mapData["uid"],
+                                          subject:
+                                              widget.subject,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+
+                            const SizedBox(
+                                height:
+                                    15),
 
                             GestureDetector(
-                              onTap: () async {
+                              onTap:
+                                  () async {
                                 bool isApproved =
-                                    approvedStudents[rollNo] ??
+                                    approvedStudents[
+                                            rollNo] ??
                                         false;
 
-                                setState(() {
-                                  approvedStudents[rollNo] =
+                                setState(
+                                    () {
+                                  approvedStudents[
+                                          rollNo] =
                                       !isApproved;
                                 });
 
-                                var docRef = FirebaseFirestore.instance
-                                    .collection("student_pdfs")
-                                    .doc(data.id);
-
-                                String studentRoll = rollNo;
-                                var studentDoc =
-                                    await FirebaseFirestore.instance
-                                        .collection("students")
-                                        .doc(mapData["uid"])
-                                        .get();
-
-                                if (studentDoc.exists) {
-                                  studentRoll = studentDoc
-                                          .data()?["rollNumber"]
-                                          ?.toString() ??
-                                      rollNo;
-                                }
-
-                                await docRef.update({
-                                  "approved": !isApproved,
-                                  "rollNumber": studentRoll,
+                                await FirebaseFirestore
+                                    .instance
+                                    .collection(
+                                        "student_pdfs")
+                                    .doc(
+                                        data.id)
+                                    .update({
+                                  "approved":
+                                      !isApproved,
                                 });
                               },
-                              child: Container(
+                              child:
+                                  Container(
                                 padding:
                                     const EdgeInsets.symmetric(
-                                        vertical: 12),
-                                decoration: BoxDecoration(
-                                  color: (approvedStudents[rollNo] ??
+                                        vertical:
+                                            12),
+                                decoration:
+                                    BoxDecoration(
+                                  color: (approvedStudents[
+                                              rollNo] ??
                                           false)
                                       ? Colors.green
-                                      : const Color(0xFF2D6CDF)
-                                          .withOpacity(0.1),
+                                      : const Color(
+                                              0xFF2D6CDF)
+                                          .withOpacity(
+                                              0.1),
                                   borderRadius:
-                                      BorderRadius.circular(30),
+                                      BorderRadius.circular(
+                                          30),
                                 ),
-                                child: Center(
-                                  child: Text(
+                                child:
+                                    Center(
+                                  child:
+                                      Text(
                                     "✔ Approve",
-                                    style: TextStyle(
-                                      color: (approvedStudents[
-                                                  rollNo] ??
+                                    style:
+                                        TextStyle(
+                                      color: (approvedStudents[rollNo] ??
                                               false)
                                           ? Colors.white
                                           : const Color(
