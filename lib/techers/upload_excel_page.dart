@@ -1,226 +1,262 @@
-import 'dart:typed_data'; // ✅ changed
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:syncfusion_flutter_pdf/pdf.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class UploadExcelPage extends StatefulWidget {
   const UploadExcelPage({super.key});
 
   @override
-  State<UploadExcelPage> createState() => _UploadExcelPageState();
+  State<UploadExcelPage> createState() =>
+      _UploadExcelPageState();
 }
 
-class _UploadExcelPageState extends State<UploadExcelPage> {
-  Uint8List? fileBytes; // ✅ changed
-  String? fileName;     // ✅ added
+class _UploadExcelPageState
+    extends State<UploadExcelPage> {
+
   bool isLoading = false;
 
-  // 🔹 PICK FILE
-  Future<void> pickFile() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['xlsx', 'xls'],
-      withData: true, // ✅ IMPORTANT
-    );
+  String selectedSubject = "Deep Learning";
 
-    if (result != null) {
+  final List<String> subjects = [
+    "Deep Learning",
+    "Advanced Machine Learning",
+    "Development Engineering",
+    "Web Development",
+    "Cryptography and Network Security",
+  ];
+
+  Future<void> pickAndUploadPDF() async {
+
+    try {
+
       setState(() {
-        fileBytes = result.files.single.bytes; // ✅ FIX
-        fileName = result.files.single.name;   // ✅ FIX
+        isLoading = true;
       });
-    }
-  }
 
-  // 🔹 FAKE UPLOAD
-  Future<void> uploadFile() async {
-    if (fileBytes == null) { // ✅ changed
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please select an Excel file")),
+      FilePickerResult? result =
+          await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf'],
+        withData: true,
       );
-      return;
+
+      if (result == null) {
+
+        setState(() {
+          isLoading = false;
+        });
+
+        return;
+      }
+
+      Uint8List bytes =
+          result.files.first.bytes!;
+
+      PdfDocument document =
+          PdfDocument(inputBytes: bytes);
+
+      String fullText = "";
+
+      for (int i = 0;
+          i < document.pages.count;
+          i++) {
+
+        fullText += PdfTextExtractor(document)
+            .extractText(
+          startPageIndex: i,
+          endPageIndex: i,
+        );
+      }
+
+      document.dispose();
+
+      // SPLIT PDF TEXT
+      List<String> lines =
+          fullText.split('\n');
+
+      // DELETE OLD STUDENTS OF SAME SUBJECT
+      QuerySnapshot oldStudents =
+          await FirebaseFirestore.instance
+              .collection("students")
+              .where(
+                "subject",
+                isEqualTo: selectedSubject,
+              )
+              .get();
+
+      for (var doc in oldStudents.docs) {
+        await doc.reference.delete();
+      }
+
+      int uploadedCount = 0;
+
+      // READ LINES
+      for (String line in lines) {
+
+        line = line.trim();
+
+        if (line.isEmpty) continue;
+
+        // REMOVE EXTRA SPACES
+        line = line.replaceAll(
+          RegExp(r'\s+'),
+          ' ',
+        );
+
+        // SPLIT LINE
+        List<String> parts =
+            line.split(' ');
+
+        // MUST HAVE MINIMUM 3 VALUES
+        if (parts.length < 3) {
+          continue;
+        }
+
+        String rollNo = parts[0].trim();
+
+        String prn = parts[1].trim();
+
+        // NAME
+        String name =
+            parts.sublist(2).join(" ").trim();
+
+        // VALIDATION
+        bool validRoll =
+            RegExp(r'^\d+$')
+                .hasMatch(rollNo);
+
+        bool validPrn =
+            RegExp(r'^\d+$')
+                .hasMatch(prn);
+
+        if (!validRoll ||
+            !validPrn ||
+            name.isEmpty) {
+          continue;
+        }
+
+        // SAVE TO FIRESTORE
+        await FirebaseFirestore.instance
+            .collection("students")
+            .add({
+
+          "rollNo": rollNo,
+
+          "prn": prn,
+
+          "name": name,
+
+          "subject": selectedSubject,
+
+          "createdAt":
+              Timestamp.now(),
+        });
+
+        uploadedCount++;
+      }
+
+      setState(() {
+        isLoading = false;
+      });
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+
+        SnackBar(
+          content: Text(
+            "$uploadedCount students uploaded successfully",
+          ),
+        ),
+      );
+
+    } catch (e) {
+
+      setState(() {
+        isLoading = false;
+      });
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+
+        SnackBar(
+          content: Text(
+            "Error: $e",
+          ),
+        ),
+      );
     }
-
-    setState(() => isLoading = true);
-
-    await Future.delayed(const Duration(seconds: 2));
-
-    setState(() => isLoading = false);
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Upload Successful")),
-    );
-
-    Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F6FA),
 
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        title: const Text(
-          "Upload Excel",
-          style: TextStyle(
-            color: Color(0xFF2D6CDF),
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        iconTheme: const IconThemeData(color: Colors.black),
+        title: const Text("Upload PDF"),
       ),
 
       body: Padding(
         padding: const EdgeInsets.all(20),
+
         child: Column(
           children: [
 
+            DropdownButtonFormField<String>(
+
+              value: selectedSubject,
+
+              decoration:
+                  const InputDecoration(
+                labelText: "Select Subject",
+                border:
+                    OutlineInputBorder(),
+              ),
+
+              items: subjects.map((sub) {
+
+                return DropdownMenuItem(
+                  value: sub,
+                  child: Text(sub),
+                );
+
+              }).toList(),
+
+              onChanged: (value) {
+
+                setState(() {
+                  selectedSubject = value!;
+                });
+              },
+            ),
+
             const SizedBox(height: 30),
 
-            const Text(
-              "Upload Student Excel Sheet",
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            SizedBox(
 
-            const SizedBox(height: 10),
+              width: double.infinity,
+              height: 55,
 
-            const Text(
-              "Select an Excel file to upload student data or marks.",
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.black54),
-            ),
+              child: ElevatedButton.icon(
 
-            const SizedBox(height: 40),
+                onPressed: isLoading
+                    ? null
+                    : pickAndUploadPDF,
 
-            // 🔥 UPLOAD CARD
-            GestureDetector(
-              onTap: pickFile,
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(30),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.grey.shade300),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 15,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+                icon: const Icon(
+                  Icons.picture_as_pdf,
                 ),
-                child: Column(
-                  children: [
 
-                    const Icon(
-                      Icons.upload_file,
-                      size: 50,
-                      color: Color(0xFF2D6CDF),
-                    ),
-
-                    const SizedBox(height: 15),
-
-                    const Text(
-                      "Tap to select Excel file",
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-
-                    const SizedBox(height: 5),
-
-                    const Text(
-                      "Supported formats: .xls, .xlsx",
-                      style: TextStyle(
-                        color: Colors.black54,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
+                label: Text(
+                  isLoading
+                      ? "Uploading..."
+                      : "Upload Student PDF",
                 ),
               ),
             ),
-
-            const SizedBox(height: 25),
-
-            // 📄 FILE PREVIEW
-            if (fileName != null) // ✅ changed
-              Container(
-                padding: const EdgeInsets.all(15),
-                decoration: BoxDecoration(
-                  color: Colors.green.shade50,
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.insert_drive_file, color: Colors.green),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        fileName!, // ✅ FIX
-                        style: const TextStyle(fontWeight: FontWeight.w500),
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () {
-                        setState(() {
-                          fileBytes = null;
-                          fileName = null;
-                        });
-                      },
-                    )
-                  ],
-                ),
-              ),
-
-            const Spacer(),
-
-            // 🚀 UPLOAD BUTTON
-            isLoading
-                ? const CircularProgressIndicator()
-                : SizedBox(
-                    width: double.infinity,
-                    height: 55,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                        padding: EdgeInsets.zero,
-                      ),
-                      onPressed: uploadFile,
-                      child: Ink(
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [
-                              Color(0xFF2D6CDF),
-                              Color(0xFF1B4DB1),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                        child: const Center(
-                          child: Text(
-                            "Upload File",
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-            const SizedBox(height: 20),
           ],
         ),
       ),

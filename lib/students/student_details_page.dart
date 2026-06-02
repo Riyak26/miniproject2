@@ -15,6 +15,7 @@ class _StudentDetailsPageState extends State<StudentDetailsPage> {
   final fullNameController = TextEditingController();
   final prnController = TextEditingController();
   final rollController = TextEditingController();
+  final phoneController = TextEditingController(); // ✅ NEW
 
   bool isLoading = false;
 
@@ -24,9 +25,18 @@ class _StudentDetailsPageState extends State<StudentDetailsPage> {
 
     if (fullNameController.text.isEmpty ||
         prnController.text.isEmpty ||
-        rollController.text.isEmpty) {
+        rollController.text.isEmpty ||
+        phoneController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Fill all fields")),
+      );
+      return;
+    }
+
+    // Optional phone validation
+    if (phoneController.text.length != 10) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Enter valid 10-digit phone number")),
       );
       return;
     }
@@ -43,6 +53,7 @@ class _StudentDetailsPageState extends State<StudentDetailsPage> {
         'fullName': fullNameController.text.trim(),
         'prn': prnController.text.trim(),
         'rollNumber': rollController.text.trim(),
+        'phone': phoneController.text.trim(), // ✅ NEW
         'email': user.email,
         'uid': user.uid,
         'createdAt': Timestamp.now(),
@@ -215,6 +226,26 @@ class _StudentDetailsPageState extends State<StudentDetailsPage> {
                   enabled: isThirdYear,
                   decoration: InputDecoration(
                     hintText: "Permanent Registration Number",
+                    filled: true,
+                    fillColor: Colors.grey.shade200,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(15),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                // PHONE NUMBER ✅ NEW FIELD
+                const Text("Phone Number"),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: phoneController,
+                  keyboardType: TextInputType.phone,
+                  enabled: isThirdYear,
+                  decoration: InputDecoration(
+                    hintText: "e.g. 9876543210",
                     filled: true,
                     fillColor: Colors.grey.shade200,
                     border: OutlineInputBorder(

@@ -279,7 +279,10 @@ class MessagePage extends StatelessWidget {
   const MessagePage({super.key});
 
   Widget messageTile(
-      String subject, String ca) {
+    String subject,
+    String ca,
+    String rejectionReason,
+  ) {
     return Container(
       margin: const EdgeInsets.only(bottom: 15),
       padding: const EdgeInsets.all(15),
@@ -287,106 +290,135 @@ class MessagePage extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(15),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const CircleAvatar(
-            backgroundColor:
-                Color(0xFF2D6CDF),
-            child: Icon(
-              Icons.notifications,
-              color: Colors.white,
-            ),
+          Row(
+            children: const [
+              CircleAvatar(
+                backgroundColor: Color(0xFF2D6CDF),
+                child: Icon(
+                  Icons.notifications,
+                  color: Colors.white,
+                ),
+              ),
+              SizedBox(width: 15),
+            ],
           ),
-          const SizedBox(width: 15),
 
-          Expanded(
-            child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
-              children: [
-                Text(
-                  subject,
-                  style: const TextStyle(
-                    fontWeight:
-                        FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  "$ca remaining.\nDeadline tomorrow.",
-                ),
-              ],
+          const SizedBox(height: 10),
+
+          Text(
+            subject,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
             ),
           ),
+
+          const SizedBox(height: 5),
+
+          Text(
+            "$ca remaining.\nDeadline tomorrow.",
+          ),
+
+          // ✅ REJECTION MESSAGE ADDED HERE
+          if (rejectionReason.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.red.shade50,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.red),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    "Rejection Reason:",
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: Colors.red,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(rejectionReason),
+                ],
+              ),
+            ),
+          ]
         ],
       ),
     );
   }
 
-  Future<List<Map<String, String>>>
-      getMessages() async {
-    final user =
-        FirebaseAuth.instance.currentUser;
+  Future<List<Map<String, String>>> getMessages() async {
+    final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) return [];
 
     List<Map<String, String>> msgs = [];
 
     QuerySnapshot caData =
-        await FirebaseFirestore.instance
-            .collectionGroup("CA")
-            .get();
+        await FirebaseFirestore.instance.collectionGroup("CA").get();
 
     DateTime now = DateTime.now();
-    DateTime today =
-        DateTime(now.year, now.month, now.day);
+    DateTime today = DateTime(now.year, now.month, now.day);
 
     for (var doc in caData.docs) {
-      var data =
-          doc.data() as Map<String, dynamic>;
+      var data = doc.data() as Map<String, dynamic>;
 
-      if (data["submissionDate"] == null)
-        continue;
+      if (data["submissionDate"] == null) continue;
 
       DateTime deadline =
-          (data["submissionDate"]
-                  as Timestamp)
-              .toDate();
+          (data["submissionDate"] as Timestamp).toDate();
 
-      DateTime due = DateTime(
-        deadline.year,
-        deadline.month,
-        deadline.day,
-      );
+      DateTime due =
+          DateTime(deadline.year, deadline.month, deadline.day);
 
-      int daysLeft =
-          due.difference(today).inDays;
+      int daysLeft = due.difference(today).inDays;
 
       if (daysLeft == 1) {
-        String subject =
-            doc.reference.parent.parent!.id;
+        String subject = doc.reference.parent.parent!.id;
         String ca = doc.id;
 
-        QuerySnapshot uploaded =
-            await FirebaseFirestore.instance
-                .collection(
-                    "student_pdfs")
-                .where("uploadedBy",
-                    isEqualTo:
-                        user.uid)
-                .where("subject",
-                    isEqualTo:
-                        subject)
-                .where("ca",
-                    isEqualTo: ca)
-                .get();
+        QuerySnapshot uploaded = await FirebaseFirestore.instance
+            .collection("student_pdfs")
+            .where("uploadedBy", isEqualTo: user.uid)
+            .where("subject", isEqualTo: subject)
+            .where("ca", isEqualTo: ca)
+            .get();
 
         if (uploaded.docs.isEmpty) {
           msgs.add({
             "subject": subject,
             "ca": ca,
+            "rejectionReason": "", // default empty
           });
         }
+      }
+    }
+
+    // ✅ NOW ALSO CHECK REJECTIONS FROM student_pdfs
+    QuerySnapshot rejected = await FirebaseFirestore.instance
+        .collection("student_pdfs")
+        .where("uploadedBy", isEqualTo: user.uid)
+        .where("approved", isEqualTo: false)
+        .get();
+
+    for (var doc in rejected.docs) {
+      var data = doc.data() as Map<String, dynamic>;
+
+      String reason = data["rejectionReason"] ?? "";
+
+      if (reason.isNotEmpty) {
+        msgs.add({
+          "subject": data["subject"] ?? "",
+          "ca": data["ca"] ?? "",
+          "rejectionReason": reason,
+        });
       }
     }
 
@@ -396,23 +428,17 @@ class MessagePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor:
-          const Color(0xFFF4F6FA),
-
+      backgroundColor: const Color(0xFFF4F6FA),
       appBar: AppBar(
         title: const Text("Messages"),
-        backgroundColor:
-            const Color(0xFF2D6CDF),
+        backgroundColor: const Color(0xFF2D6CDF),
       ),
-
-      body: FutureBuilder<
-          List<Map<String, String>>>(
+      body: FutureBuilder<List<Map<String, String>>>(
         future: getMessages(),
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
             return const Center(
-              child:
-                  CircularProgressIndicator(),
+              child: CircularProgressIndicator(),
             );
           }
 
@@ -420,21 +446,20 @@ class MessagePage extends StatelessWidget {
             return const Center(
               child: Text(
                 "No Messages",
-                style:
-                    TextStyle(fontSize: 18),
+                style: TextStyle(fontSize: 18),
               ),
             );
           }
 
           return Padding(
-            padding:
-                const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(20),
             child: ListView(
               children: snapshot.data!
                   .map(
                     (e) => messageTile(
                       e["subject"]!,
                       e["ca"]!,
+                      e["rejectionReason"] ?? "",
                     ),
                   )
                   .toList(),

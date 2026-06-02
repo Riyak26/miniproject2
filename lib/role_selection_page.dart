@@ -12,7 +12,15 @@ class RoleSelectionPage extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: const Icon(Icons.menu, color: Colors.black),
+
+        // ===== LOGO AT LEFT CORNER =====
+        leading: Padding(
+          padding: const EdgeInsets.all(4.0),
+          child: Image.asset(
+  "lib/assets/logo.jpeg",
+)
+        ),
+
         centerTitle: true,
         title: const Text(
           "TrackSphere",
@@ -21,15 +29,6 @@ class RoleSelectionPage extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 15),
-            child: CircleAvatar(
-              backgroundColor: Colors.orange.shade200,
-              child: const Icon(Icons.person, color: Colors.white),
-            ),
-          )
-        ],
       ),
 
       body: SafeArea(
@@ -41,7 +40,8 @@ class RoleSelectionPage extends StatelessWidget {
 
               // ================= HEADER =================
               const Text(
-                "Welcome to",
+                "Yashoda Technical Campus",
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.bold,
@@ -49,8 +49,10 @@ class RoleSelectionPage extends StatelessWidget {
                 ),
               ),
 
+              const SizedBox(height: 8),
+
               const Text(
-                "TrackSphere",
+                " ",
                 style: TextStyle(
                   fontSize: 30,
                   fontWeight: FontWeight.bold,

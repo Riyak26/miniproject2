@@ -86,7 +86,7 @@ class _PoeInputPageState extends State<PoeInputPage> {
       "values": values,
 
       // ✅ ADDED
-      "givenDate":
+      "startDate":
           givenDate != null ? Timestamp.fromDate(givenDate!) : null,
       "submissionDate":
           submissionDate != null ? Timestamp.fromDate(submissionDate!) : null,
@@ -111,7 +111,7 @@ class _PoeInputPageState extends State<PoeInputPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text("${widget.subject} - CO"),
+        title: Text("${widget.subject} - POE"),
         backgroundColor: const Color.fromARGB(255, 90, 145, 247),
       ),
       body: Padding(
